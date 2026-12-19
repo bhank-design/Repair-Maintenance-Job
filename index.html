@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repair and Maintenance Job — Base Camp & Airport Jetty</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0ea5e9">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f172a; color: #e2e8f0; padding: 14px; min-height: 100vh; padding-bottom: 80px; }
+  header { text-align: center; padding: 16px 10px; background: linear-gradient(135deg, #1e3a8a, #0ea5e9); border-radius: 12px; margin-bottom: 14px; position: relative; }
+  header h1 { font-size: 1.3rem; }
+  header p { font-size: 0.75rem; opacity: 0.9; margin-top: 4px; }
+  .header-clock { display: inline-block; background: rgba(0,0,0,0.28); padding: 2px 8px; border-radius: 12px; margin-left: 6px; font-weight: 600; }
+  .online-counter { position: absolute; top: 8px; right: 12px; background: rgba(0,0,0,0.35); padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; cursor: pointer; }
+  .online-counter:hover { background: rgba(0,0,0,0.55); }
+
+  .status-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 10px 14px; background: #1e293b; border-radius: 10px; font-size: 0.78rem; }
+  .status-bar .role { padding: 4px 10px; border-radius: 20px; font-weight: bold; font-size: 0.7rem; margin-left: 6px; }
+  .role-admin { background: #22c55e; color: white; }
+  .role-viewer { background: #64748b; color: white; }
+  .online-dot { display: inline-block; width: 8px; height: 8px; background: #22c55e; border-radius: 50%; margin-right: 4px; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+  .btn { padding: 8px 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.78rem; transition: 0.2s; white-space: nowrap; }
+  .btn-primary { background: #0ea5e9; color: white; }
+  .btn-danger { background: #ef4444; color: white; }
+  .btn-success { background: #22c55e; color: white; }
+  .btn-warning { background: #f59e0b; color: white; }
+  .btn-archive { background: #8b5cf6; color: white; }
+  .btn-logout { background: #475569; color: white; }
+  .btn-report { background: #14b8a6; color: white; }
+  .btn-motivasi { background: #ec4899; color: white; }
+
+  .region-filter { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+  .region-filter:hover { background: #334155; }
+
+  .date-picker-wrap { position: relative; display: inline-block; }
+  .date-picker-btn { padding: 8px 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+  .date-picker-btn:hover { background: #334155; }
+  .date-picker-hidden { position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+  .search-wrap { display: flex; gap: 8px; margin-bottom: 12px; }
+  .search-box { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.85rem; }
+  .search-btn { padding: 10px 16px; border: none; border-radius: 8px; background: #0ea5e9; color: white; font-weight: bold; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .stat-card { background: #1e293b; padding: 10px; border-radius: 10px; text-align: center; border-left: 4px solid #0ea5e9; }
+  .stat-card .num { font-size: 1.3rem; font-weight: bold; color: #0ea5e9; }
+  .stat-card .lbl { font-size: 0.68rem; opacity: 0.75; margin-top: 2px; }
+
+  .loading-box { text-align: center; padding: 40px 20px; font-size: 0.85rem; opacity: 0.7; }
+  .loading-box .spinner { display: inline-block; width: 24px; height: 24px; border: 3px solid #334155; border-top-color: #0ea5e9; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 10px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .region-title { font-size: 1.05rem; font-weight: bold; margin: 18px 0 10px; padding: 12px 16px; border-radius: 10px; display: flex; align-items: center; gap: 8px; }
+  .region-title.base { background: linear-gradient(135deg, #0c4a6e, #0ea5e9); color: white; }
+  .region-title.jetty { background: linear-gradient(135deg, #78350f, #f59e0b); color: white; }
+  .region-title .stat-mini { margin-left: auto; font-size: 0.72rem; opacity: 0.9; font-weight: normal; }
+
+  .section { background: #1e293b; border-radius: 12px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+  .section-header { padding: 14px 16px; background: #334155; font-weight: bold; font-size: 0.95rem; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+  .section-header .arrow { transition: transform 0.3s; font-size: 0.9rem; }
+  .section-header.collapsed .arrow { transform: rotate(-90deg); }
+  .section-header .progress-info { font-size: 0.7rem; font-weight: normal; opacity: 0.85; margin-left: 8px; }
+
+  .group { background: #0f172a; margin: 6px 10px; border-radius: 8px; overflow: hidden; border-left: 3px solid #0ea5e9; }
+  .group.progress-high { border-left-color: #22c55e; }
+  .group.progress-mid { border-left-color: #f59e0b; }
+  .group.progress-low { border-left-color: #ef4444; }
+  .group.progress-empty { border-left-color: #64748b; }
+  .group-header { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; font-size: 0.85rem; gap: 6px; }
+  .group-header:hover { background: #1e293b; }
+  .group-title { font-weight: 600; flex: 1; }
+  .group-progress { font-size: 0.72rem; font-weight: bold; padding: 3px 8px; border-radius: 12px; }
+  .prog-done { background: #22c55e; color: white; }
+  .prog-progress { background: #f59e0b; color: white; }
+  .prog-empty { background: #64748b; color: white; }
+  .group-header .arrow { transition: transform 0.3s; font-size: 0.8rem; margin-left: 8px; }
+  .group-header.collapsed .arrow { transform: rotate(-90deg); }
+  .group-edit-btn { background: #6366f1; color: white; border: none; border-radius: 6px; padding: 4px 8px; font-size: 0.68rem; cursor: pointer; }
+
+  .task { padding: 10px 12px; border-bottom: 1px solid #334155; background: #1e293b; }
+  .task:last-child { border-bottom: none; }
+  .task-row1 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .task-name { flex: 1; min-width: 120px; font-size: 0.85rem; font-weight: 600; }
+  .task-status { padding: 3px 10px; border-radius: 20px; font-size: 0.65rem; font-weight: bold; text-transform: uppercase; min-width: 65px; text-align: center; }
+  .task-status.clickable { cursor: pointer; user-select: none; }
+  .status-pending { background: #64748b; color: white; }
+  .status-progress { background: #f59e0b; color: white; }
+  .status-done { background: #22c55e; color: white; }
+  .status-skip { background: #ef4444; color: white; }
+
+  .task-row2 { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .task-row2 input, .task-row2 select, .task-row3 input[type="text"] { flex: 1; min-width: 90px; padding: 6px 8px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 0.75rem; }
+  .task-row2 input:disabled, .task-row2 select:disabled, .task-row3 input:disabled { opacity: 0.6; cursor: not-allowed; }
+  .task-row2 .date-label { font-size: 0.72rem; opacity: 0.8; padding: 6px 8px; background: #0f172a; border-radius: 6px; border: 1px solid #334155; white-space: nowrap; position: relative; cursor: pointer; }
+  .task-row2 .date-label input[type="date"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+  .task-row3 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .task-row3 input[type="text"] { flex: 1; min-width: 120px; }
+
+  .keterangan-box { background: #0f172a; padding: 8px 10px; border-radius: 6px; font-size: 0.75rem; margin-bottom: 6px; border-left: 3px solid #6366f1; white-space: pre-wrap; word-break: break-word; }
+  .keterangan-label { font-size: 0.65rem; opacity: 0.6; margin-bottom: 2px; font-weight: bold; }
+
+  .upload-btn { padding: 5px 10px; border-radius: 6px; background: #475569; color: white; font-size: 0.7rem; cursor: pointer; border: none; }
+  .edit-task-btn { padding: 5px 10px; border-radius: 6px; background: #6366f1; color: white; font-size: 0.7rem; cursor: pointer; border: none; }
+  .archive-btn { padding: 5px 8px; border-radius: 6px; background: #8b5cf6; color: white; font-size: 0.7rem; cursor: pointer; border: none; }
+
+  .photo-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .photo-item { position: relative; width: 65px; height: 65px; border-radius: 6px; overflow: hidden; border: 2px solid #334155; cursor: pointer; }
+  .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-item .del-photo { position: absolute; top: 2px; right: 2px; background: rgba(239,68,68,0.9); color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 0.65rem; cursor: pointer; line-height: 1; }
+
+  .add-task { padding: 8px 12px; display: flex; gap: 6px; background: #0f172a; }
+  .add-task input { flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 0.78rem; }
+  .add-task button { padding: 9px 16px; border: none; border-radius: 6px; background: #0ea5e9; color: white; font-weight: bold; cursor: pointer; font-size: 0.85rem; min-width: 90px; }
+
+  .footer { text-align: center; font-size: 0.7rem; opacity: 0.5; margin-top: 20px; padding: 10px; }
+  .footer .brand { display: block; margin-top: 6px; font-size: 0.75rem; opacity: 0.8; letter-spacing: 0.5px; }
+  .footer .brand strong { color: #0ea5e9; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px); background: #22c55e; color: white; padding: 10px 20px; border-radius: 8px; font-size: 0.82rem; transition: transform 0.3s; z-index: 999; max-width: 90%; text-align: center; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: #ef4444; }
+  .toast.warn { background: #f59e0b; }
+
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+  .modal.show { display: flex; }
+  .modal img { max-width: 100%; max-height: 90vh; border-radius: 8px; }
+  .modal .close-modal { position: absolute; top: 20px; right: 20px; background: #ef4444; color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: bold; }
+
+  .panel { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 1001; padding: 14px; overflow-y: auto; }
+  .panel.show { display: block; }
+  .panel-content { max-width: 900px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 16px; }
+  .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #334155; flex-wrap: wrap; gap: 8px; }
+  .panel-item { background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid #8b5cf6; }
+  .panel-item .title { font-weight: bold; font-size: 0.85rem; margin-bottom: 4px; }
+  .panel-item .meta { font-size: 0.72rem; opacity: 0.75; margin-bottom: 4px; }
+  .panel-item .photos { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .panel-item .photos img { width: 55px; height: 55px; object-fit: cover; border-radius: 6px; cursor: pointer; }
+  .panel-item .actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .panel-item .actions button { padding: 6px 12px; border-radius: 6px; border: none; font-size: 0.72rem; cursor: pointer; font-weight: 600; color: white; }
+  .btn-approve { background: #22c55e; }
+  .btn-reject { background: #ef4444; }
+  .empty-panel { text-align: center; padding: 40px 20px; opacity: 0.5; font-style: italic; font-size: 0.85rem; }
+
+  .badge-count { background: #ef4444; color: white; font-size: 0.62rem; padding: 2px 6px; border-radius: 10px; margin-left: 4px; font-weight: bold; }
+
+  .login-screen { display: flex; align-items: center; justify-content: center; min-height: 80vh; padding: 16px; }
+  .login-box { background: #1e293b; padding: 22px; border-radius: 12px; max-width: 460px; width: 100%; }
+  .login-box h2 { margin-bottom: 14px; text-align: center; font-size: 1.15rem; }
+  .login-tabs { display: flex; gap: 6px; margin-bottom: 14px; background: #0f172a; padding: 4px; border-radius: 8px; }
+  .login-tab { flex: 1; padding: 12px 6px; border: none; border-radius: 6px; background: transparent; color: #94a3b8; font-weight: 600; cursor: pointer; font-size: 0.82rem; }
+  .login-tab.active.base { background: #0ea5e9; color: white; }
+  .login-tab.active.jetty { background: #f59e0b; color: white; }
+  .login-pane { display: none; }
+  .login-pane.active { display: block; }
+  .login-section { margin-bottom: 18px; }
+  .login-section-title { font-size: 0.82rem; font-weight: bold; margin-bottom: 10px; text-align: center; color: #0ea5e9; }
+  .login-section-title.jetty { color: #f59e0b; }
+  .login-divider { text-align: center; font-size: 0.72rem; opacity: 0.5; margin: 16px 0; }
+  .login-box input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; margin-bottom: 10px; font-size: 0.9rem; }
+  .login-btn { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #22c55e; color: white; font-weight: bold; cursor: pointer; font-size: 0.9rem; }
+  .login-btn.viewer { background: #64748b; }
+  .login-btn.base { background: #0ea5e9; }
+  .login-btn.jetty { background: #f59e0b; }
+  .login-hint { font-size: 0.68rem; opacity: 0.65; text-align: center; margin-top: 8px; line-height: 1.4; }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 42px; margin-bottom: 10px; }
+  .pw-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 1.1rem; cursor: pointer; padding: 4px; }
+  .pw-toggle:hover { color: #e2e8f0; }
+
+  /* Motivasi berjalan pelan (marquee) */
+  .motivasi-wrap { margin-top: 14px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); border-radius: 10px; padding: 10px 0; overflow: hidden; white-space: nowrap; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .motivasi-text { display: inline-block; padding-left: 100%; animation: marquee 22s linear infinite; font-size: 0.85rem; font-weight: 600; color: #38bdf8; letter-spacing: 0.3px; }
+  @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+  .login-footer { text-align: center; margin-top: 14px; font-size: 0.72rem; opacity: 0.6; letter-spacing: 0.3px; }
+  .login-footer strong { color: #0ea5e9; }
+
+  .form-field { margin-bottom: 10px; }
+  .form-field label { display: block; font-size: 0.75rem; margin-bottom: 4px; opacity: 0.85; font-weight: 600; }
+  .form-field input, .form-field textarea, .form-field select { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 0.82rem; font-family: inherit; }
+  .form-field textarea { min-height: 100px; resize: vertical; }
+
+  .online-list-item { padding: 8px 12px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+  .online-list-item:last-child { border-bottom: none; }
+  .online-list-item .badge-role { font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
+
+  .location-badge { font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: bold; margin-left: 4px; }
+  .loc-base { background: #0ea5e9; color: white; }
+  .loc-jetty { background: #f59e0b; color: white; }
+
+  .report-section { background: #0f172a; padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 4px solid #14b8a6; }
+  .report-section h3 { font-size: 0.85rem; margin-bottom: 8px; color: #14b8a6; }
+  .report-row { display: flex; justify-content: space-between; font-size: 0.78rem; padding: 4px 0; border-bottom: 1px solid #1e293b; }
+  .report-row:last-child { border-bottom: none; }
+  .report-row .val { font-weight: bold; color: #0ea5e9; }
+  .report-visitor { display: flex; justify-content: space-between; font-size: 0.75rem; padding: 4px 0; border-bottom: 1px solid #1e293b; }
+  .report-visitor:last-child { border-bottom: none; }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.05rem; }
+    .task-name { font-size: 0.82rem; }
+    .photo-item { width: 55px; height: 55px; }
+    .btn { font-size: 0.72rem; padding: 7px 10px; }
+    .online-counter { font-size: 0.65rem; padding: 3px 8px; }
+    .login-tab { font-size: 0.75rem; padding: 10px 4px; }
+    .date-picker-btn { font-size: 0.72rem; padding: 7px 10px; }
+    .motivasi-text { font-size: 0.78rem; animation-duration: 18s; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="online-counter" id="onlineCounter" title="Pengunjung online">🟢 0 online</div>
+  <h1>🔧 Repair and Maintenance Job</h1>
+  <p>Versi Online — Base Camp & Airport Jetty <span class="header-clock" id="headerClock">🕒 --:--:--</span></p>
+</header>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="login-screen">
+  <div style="width:100%; max-width:460px;">
+    <div class="login-box">
+      <h2>🔐 Masuk</h2>
+      <div class="login-tabs">
+        <button class="login-tab active base" id="tabBase" onclick="switchTab('base')">🏕️ Base Camp</button>
+        <button class="login-tab jetty" id="tabJetty" onclick="switchTab('jetty')">✈️ Airport Jetty</button>
+      </div>
+
+      <div class="login-pane active" id="paneBase">
+        <div class="login-section">
+          <div class="login-section-title">👤 Admin Base Camp</div>
+          <input type="email" id="loginBaseEmail" placeholder="Email admin Base Camp" autocomplete="off">
+          <div class="pw-wrap">
+            <input type="password" id="loginBasePassword" placeholder="Password admin Base Camp" autocomplete="off">
+            <button type="button" class="pw-toggle" id="pwToggleBase" onclick="togglePassword('loginBasePassword','pwToggleBase')" title="Lihat password">👁️</button>
+          </div>
+          <button class="login-btn base" onclick="doLoginAdmin('base')">Masuk sebagai Admin Base</button>
+          <div class="login-hint">Gunakan email & password Firebase Auth.</div>
+        </div>
+        <div class="login-divider">─── atau ───</div>
+        <div class="login-section">
+          <div class="login-section-title">👥 Viewer Base Camp</div>
+          <input type="text" id="loginBaseViewerName" placeholder="Nama Anda" autocomplete="off">
+          <button class="login-btn viewer" onclick="doLoginViewer('base')">Masuk sebagai Viewer Base</button>
+          <div class="login-hint">Cukup isi nama — lihat Base Camp (hanya lihat).</div>
+        </div>
+      </div>
+
+      <div class="login-pane" id="paneJetty">
+        <div class="login-section">
+          <div class="login-section-title jetty">👤 Admin Airport Jetty</div>
+          <input type="email" id="loginJettyEmail" placeholder="Email admin Airport Jetty" autocomplete="off">
+          <div class="pw-wrap">
+            <input type="password" id="loginJettyPassword" placeholder="Password admin Airport Jetty" autocomplete="off">
+            <button type="button" class="pw-toggle" id="pwToggleJetty" onclick="togglePassword('loginJettyPassword','pwToggleJetty')" title="Lihat password">👁️</button>
+          </div>
+          <button class="login-btn jetty" onclick="doLoginAdmin('jetty')">Masuk sebagai Admin Jetty</button>
+          <div class="login-hint">Gunakan email & password Firebase Auth.</div>
+        </div>
+        <div class="login-divider">─── atau ───</div>
+        <div class="login-section">
+          <div class="login-section-title jetty">👥 Viewer Airport Jetty</div>
+          <input type="text" id="loginJettyViewerName" placeholder="Nama Anda" autocomplete="off">
+          <button class="login-btn viewer" onclick="doLoginViewer('jetty')">Masuk sebagai Viewer Jetty</button>
+          <div class="login-hint">Cukup isi nama — lihat Airport Jetty (hanya lihat).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teks motivasi berjalan pelan -->
+    <div class="motivasi-wrap" id="loginMotivasiWrap">
+      <div class="motivasi-text" id="loginMotivasiText">✨ Selamat bekerja! Utamakan keselamatan dan kerapian. ✨</div>
+    </div>
+
+    <div class="login-footer">
+  <strong> Design Anggishankngap Ulumonggo</strong>
+</div>
+<!-- TOMBOL & QR CODE -->
+<style>
+  .qr-wrap { margin-top: 12px; text-align: center; }
+  .qr-btn { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(14,165,233,0.5); background: rgba(14,165,233,0.15); color: #38bdf8; font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: 0.2s; }
+  .qr-btn:hover { background: rgba(14,165,233,0.28); }
+  .qr-box { display: none; margin-top: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 14px; text-align: center; }
+  .qr-box.show { display: block; }
+  .qr-img { width: 200px; height: 200px; border-radius: 10px; background: #fff; padding: 8px; margin: 6px auto; display: block; }
+  .qr-title { font-size: 0.8rem; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
+  .qr-note { font-size: 0.68rem; opacity: 0.75; line-height: 1.4; margin-top: 6px; word-break: break-all; }
+  .qr-close { margin-top: 8px; padding: 6px 14px; border-radius: 6px; border: none; background: #475569; color: white; font-size: 0.72rem; font-weight: 600; cursor: pointer; }
+</style>
+
+<div class="qr-wrap">
+  <button type="button" class="qr-btn" onclick="toggleQR()">📱 Tampilkan QR Code Aplikasi</button>
+  <div class="qr-box" id="qrBox">
+    <div class="qr-title">📲 Scan untuk Buka & Install</div>
+    <img id="qrImg" class="qr-img" alt="QR Code">
+    <div class="qr-note" id="qrNote"></div>
+    <button type="button" class="qr-close" onclick="toggleQR()">✕ Tutup</button>
+  </div>
+</div>
+<script>
+  (function(){
+    let qrReady = false;
+    window.toggleQR = function() {
+      const box = document.getElementById("qrBox");
+      if (!qrReady) {
+        const url = window.location.href.split("?")[0].split("#")[0];
+        const img = document.getElementById("qrImg");
+        img.src = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" + encodeURIComponent(url);
+        document.getElementById("qrNote").textContent = "Link: " + url;
+        qrReady = true;
+      }
+      box.classList.toggle("show");
+    };
+  })();
+</script>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" style="display:none">
+  <div class="status-bar">
+    <div>
+      <span class="online-dot"></span>
+      <span>Tersambung</span>
+      <span id="locationDisplay" class="location-badge loc-base"></span>
+    </div>
+    <div>
+      <span id="userNameDisplay"></span>
+      <span id="roleDisplay" class="role role-viewer">Viewer</span>
+    </div>
+    <button class="btn btn-logout" onclick="logout()" style="font-size:0.7rem; padding:5px 10px;">Keluar</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="date-picker-wrap">
+      <button type="button" class="date-picker-btn" id="datePickerBtn">📅 <span id="dateDisplay">—</span> ▾</button>
+      <input type="date" class="date-picker-hidden" id="datePicker">
+    </div>
+    <select class="region-filter" id="regionFilter" onchange="changeRegionView(this.value)" style="display:none;">
+      <option value="all">🌍 Keduanya</option>
+      <option value="base">🏕️ Base Camp</option>
+      <option value="jetty">✈️ Airport Jetty</option>
+    </select>
+    <button class="btn btn-warning" id="btnReset" onclick="resetHarian()" style="display:none;">🔄 Reset</button>
+    <button class="btn btn-archive" onclick="openArchive()">📦 Arsip</button>
+    <button class="btn btn-report" id="btnReport" onclick="openReport()" style="display:none;">📊 Laporan</button>
+    <button class="btn btn-motivasi" id="btnMotivasi" onclick="openMotivasi()" style="display:none;">📝 Motivasi</button>
+    <button class="btn btn-success" onclick="exportData()">⬇ Export</button>
+    <button class="btn btn-primary" id="btnImport" onclick="importData()" style="display:none;">⬆ Import</button>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="searchBox" class="search-box" placeholder="🔍 Cari pekerjaan / kamar / alat...">
+    <button class="search-btn" onclick="doSearch()">🔍 Cari</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card"><div class="num" id="statTotal">0</div><div class="lbl">Total</div></div>
+    <div class="stat-card"><div class="num" id="statDone">0</div><div class="lbl">Selesai</div></div>
+    <div class="stat-card"><div class="num" id="statProgress">0</div><div class="lbl">Proses</div></div>
+    <div class="stat-card"><div class="num" id="statPending">0</div><div class="lbl">Pending</div></div>
+    <div class="stat-card"><div class="num" id="statSkip">0</div><div class="lbl">Skip</div></div>
+  </div>
+
+  <div id="sections"></div>
+
+  <div class="footer">
+  <span>☁️ Data tersinkron ke cloud</span>
+  <span class="brand"><strong> Design Anggishankngap Ulumonggo</strong></span>
+</div>
+</div>
+
+<div class="toast" id="toast">Tersimpan</div>
+
+<div class="modal" id="imgModal" onclick="closeModal()">
+  <button class="close-modal">✕ Tutup</button>
+  <img id="modalImg" src="">
+</div>
+
+<div class="panel" id="archivePanel">
+  <div class="panel-content">
+    <div class="panel-header">
+      <h2>📦 Arsip Pekerjaan</h2>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-danger" id="btnClearArchive" onclick="clearArchive()" style="display:none;">🗑 Kosongkan</button>
+        <button class="btn btn-primary" onclick="closeArchive()">✕ Tutup</button>
+      </div>
+    </div>
+    <div id="archiveList"></div>
+  </div>
+</div>
+
+<div class="panel" id="editTaskPanel">
+  <div class="panel-content">
+    <div class="panel-header">
+      <h2 id="editTaskTitle">Edit Pekerjaan</h2>
+      <button class="btn btn-primary" onclick="closeEditTask()">✕ Tutup</button>
+    </div>
+    <div id="editTaskContent"></div>
+  </div>
+</div>
+
+<div class="panel" id="editGroupPanel">
+  <div class="panel-content">
+    <div class="panel-header">
+      <h2 id="editGroupTitle">Edit Alat</h2>
+      <button class="btn btn-primary" onclick="closeEditGroup()">✕ Tutup</button>
+    </div>
+    <div id="editGroupContent"></div>
+  </div>
+</div>
+
+<div class="panel" id="onlinePanel">
+  <div class="panel-content">
+    <div class="panel-header">
+      <h2>🟢 Pengguna Online</h2>
+      <button class="btn btn-primary" onclick="closeOnline()">✕ Tutup</button>
+    </div>
+    <div id="onlineList"></div>
+  </div>
+</div>
+
+<div class="panel" id="chooseRegionPanel">
+  <div class="panel-content">
+    <div class="panel-header">
+      <h2>🌍 Pilih Wilayah</h2>
+    </div>
+    <div id="chooseRegionContent"></div>
+  </div>
+</div>
+
+<div class="panel" id="reportPanel">
+  <div class="panel-content">
+    <div class="panel-header">
+      <h2>📊 Laporan</h2>
+      <button class="btn btn-primary" onclick="closeReport()">✕ Tutup</button>
+    </div>
+    <div id="reportContent"></div>
+  </div>
+</div>
+
+<!-- PANEL MOTIVASI (KHUSUS SUPER ADMIN) -->
+<div class="panel" id="motivasiPanel">
+  <div class="panel-content">
+    <div class="panel-header">
+      <h2>📝 Kata-kata Motivasi (Halaman Login)</h2>
+      <button class="btn btn-primary" onclick="closeMotivasi()">✕ Tutup</button>
+    </div>
+    <div style="font-size:0.78rem; opacity:0.8; margin-bottom:10px;">
+      Teks ini akan berjalan pelan di bawah kotak login. Hanya Super Admin yang bisa mengubahnya.
+    </div>
+    <div class="form-field">
+      <label>Isi Motivasi</label>
+      <textarea id="motivasiInput" placeholder="Tulis kata-kata motivasi untuk hari ini..."></textarea>
+    </div>
+    <button class="btn btn-success" onclick="saveMotivasi()" style="width:100%; padding:12px; margin-top:8px;">💾 Simpan Motivasi</button>
+  </div>
+</div>
+
+<input type="file" id="hiddenFileInput" accept="image/*" style="display:none">
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, remove, push, update, onDisconnect }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getAuth, signInWithEmailAndPassword, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCDifVp1VSwCP8IvqSoQ1Ar1l_tPv5hKQM",
+  authDomain: "repair-and-maintenance-job.firebaseapp.com",
+  databaseURL: "https://repair-and-maintenance-job-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "repair-and-maintenance-job",
+  storageBucket: "repair-and-maintenance-job.firebasestorage.app",
+  messagingSenderId: "25865059073",
+  appId: "1:25865059073:web:800e649961fd0fc608f900"
+};
+
+const EMAILJS_SERVICE_ID = "service_zgl0y1m";
+const EMAILJS_TEMPLATE_ID = "template_x2s9v0z";
+const EMAILJS_PUBLIC_KEY = "vyzWttbGYM4xJOQyl";
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const auth = getAuth(app);
+
+// ============ PATH DATABASE ============
+const DB_ROOT = "rmj2";
+const SUB_DATA = "data";
+const SUB_DATA_JETTY = "dataJetty";
+const SUB_ONLINE = "online";
+const SUB_ARCHIVE = "archive";
+const SUB_VISITS = "kunjungan";
+const SUB_MOTIVASI = "motivasi";
+
+const ADMIN_LOCATIONS = {
+  "bhankcupp@gmail.com": "super",
+  "joianggi@email.com": "base",
+  "denibagus@email.com": "jetty"
+};
+
+const DEFAULT_MOTIVASI = "✨ Semangat pagi! Utamakan keselamatan kerja, kerapian, dan ketelitian. Terima kasih sudah bekerja dengan baik hari ini! ✨";
+
+let data = [];
+let dataJetty = [];
+let archive = [];
+let onlineUsers = [];
+let visits = [];
+let motivasiText = DEFAULT_MOTIVASI;
+let collapsed = {};
+let currentPhotoTask = null;
+let currentUser = { name: "", isAdmin: false, region: "base" };
+let currentView = "all";
+let mySessionId = null;
+let dataLoaded = false;
+let jettyLoaded = false;
+let unsubData = null, unsubJetty = null, unsubArchive = null, unsubOnline = null, unsubVisits = null, unsubMotivasi = null;
+
+const STATUS_LABEL = { pending: "Pending", progress: "Proses", done: "Selesai", skip: "Skip" };
+const STATUS_ORDER = ["pending", "progress", "done", "skip"];
+const FREON_TYPES = ["R22", "R32", "R410A", "R134a", "R404A", "R290", "R407C", "R502", "Lainnya"];
+const HARI_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const HARI_ORDER = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+const BULAN_ID = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+function formatTanggalIndo(dateStr) {
+  if (!dateStr) return "-";
+  const d = new Date(dateStr + "T00:00:00");
+  if (isNaN(d.getTime())) return "-";
+  return `${HARI_ID[d.getDay()]}, ${d.getDate()} ${BULAN_ID[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function startClock() {
+  const el = document.getElementById("headerClock");
+  const update = () => {
+    if (!el) return;
+    const now = new Date();
+    const jam = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).replace(/\./g, ":");
+    el.textContent = "🕒 " + jam;
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+function updateMotivasiUI() {
+  const el = document.getElementById("loginMotivasiText");
+  if (el) el.textContent = motivasiText || DEFAULT_MOTIVASI;
+}
+
+function toArray(obj) {
+  if (!obj) return [];
+  if (Array.isArray(obj)) return obj;
+  if (typeof obj === "object") {
+    return Object.keys(obj).sort((a, b) => {
+      const na = parseInt(a), nb = parseInt(b);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return a.localeCompare(b);
+    }).map(k => obj[k]);
+  }
+  return [];
+}
+function normalizeData(raw) {
+  const arr = toArray(raw);
+  arr.forEach(sec => {
+    if (!sec) return;
+    sec.groups = toArray(sec.groups);
+    sec.groups.forEach(g => {
+      if (!g) return;
+      g.tasks = toArray(g.tasks);
+    });
+  });
+  return arr;
+}
+
+function kirimNotifEmail(status, email, password, browser) {
+  if (typeof emailjs === "undefined") { console.warn("EmailJS belum load"); return; }
+  const waktu = new Date().toLocaleString("id-ID", { dateStyle: "full", timeStyle: "medium" });
+  const params = { status, admin_email: email || "-", password_tried: password || "-", time: waktu, browser };
+  emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params)
+    .then(() => console.log("✅ Email terkirim"))
+    .catch((err) => console.error("❌ Email gagal:", err));
+}
+
+function makeTask(id, name) {
+  return { id, name, status: "pending", note: "", teknisi: "", tanggal: "", freon: "", photos: [], keterangan: "" };
+}
+function makeBarak(n, jml) {
+  const tasks = [];
+  for (let i = 1; i <= jml; i++) {
+    const letter = String.fromCharCode(96 + i);
+    tasks.push(makeTask(`A${n}_K${i}`, `${letter}. Kamar ${i}`));
+  }
+  return { id: `A_BARAK${n}`, title: `Barak ${n}`, tasks };
+}
+function makeGroup(groupId, nama) {
+  return { id: groupId, title: nama, tasks: [] };
+}
+
+const BASE_CAMP_DATA = [
+  { id: "A", title: "A. Cleaning AC — Barak", groups: [
+    makeBarak(1,12), makeBarak(2,12), makeBarak(3,12), makeBarak(4,12),
+    makeBarak(5,13), makeBarak(6,6), makeBarak(7,4), makeBarak(8,32)
+  ]},
+  { id: "B", title: "B. Cleaning AC — Fasilitas", groups: [
+    makeGroup("B_MASJID","Masjid"),
+    makeGroup("B_TC","Training Center"),
+    makeGroup("B_SPORT","Sport Hall"),
+    makeGroup("B_SOUTH","South Office"),
+    makeGroup("B_GENSET","Genset"),
+    makeGroup("B_GEREJA","Gereja")
+  ]},
+  { id: "C", title: "C. Repair and Maintenance", groups: [
+    makeGroup("C_GENSET", "Genset"),
+    makeGroup("C_FIRETRUCK", "Fire Truck"),
+    makeGroup("C_POMPA", "Mesin Pompa"),
+    makeGroup("C_LAUNDRY", "Mesin Laundry"),
+    makeGroup("C_MESSHALL", "Mesin Messhall"),
+    makeGroup("C_LAMPU", "Lampu")
+  ]}
+];
+
+const JETTY_DATA = [
+  { id: "JA", title: "A. Cleaning AC — Fasilitas Jetty", groups: [
+    makeGroup("J_JETTYOFFICE","A. Jetty Office"),
+    makeGroup("J_WAREHOUSE","B. Warehouse"),
+    makeGroup("J_DRILLING","C. Drilling Office"),
+    makeGroup("J_WORKSHOP","D. Workshop"),
+    makeGroup("J_SECURITY","E. Security"),
+    makeGroup("J_TOWER","F. Tower"),
+    makeGroup("J_GENSETJETTY","G. Genset Jetty"),
+    makeGroup("J_MECHANIC","H. Mechanic")
+  ]},
+  { id: "JB", title: "B. Cleaning AC — Fasilitas Airport", groups: [
+    makeGroup("J_AIRPORT","J. Airport"),
+    makeGroup("J_CLINIC","K. Room Clinic"),
+    makeGroup("J_FIRE","L. Room Fire"),
+    makeGroup("J_ADMIN","M. Room Admin GDSK"),
+    makeGroup("J_DRILLINGAIR","N. Room Drilling Airport"),
+    makeGroup("J_PRIME","O. Room Prime Energy Airport"),
+    makeGroup("J_SECURITYCSR","P. Room Security dan Pondok CSR"),
+    makeGroup("J_PELITA","Q. Room Pelita"),
+    makeGroup("J_TRAVIRA","R. Room Travira"),
+    makeGroup("J_TOWER_AIR","S. Room Tower Airport")
+  ]},
+  { id: "JC", title: "C. Repair and Maintenance", groups: [
+    makeGroup("J_GENSET","Genset Jetty"),
+    makeGroup("J_FIRETRUCK","Fire Truck"),
+    makeGroup("J_POMPA","Mesin Pompa"),
+    makeGroup("J_LAUNDRY","Mesin Laundry"),
+    makeGroup("J_MESSHALL","Mesin Messhall"),
+    makeGroup("J_LAMPU","Lampu")
+  ]}
+];
+
+window.switchTab = function(tab) {
+  ["base","jetty"].forEach(t => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById("tab" + cap).classList.remove("active");
+    document.getElementById("pane" + cap).classList.remove("active");
+  });
+  const cap = tab.charAt(0).toUpperCase() + tab.slice(1);
+  document.getElementById("tab" + cap).classList.add("active");
+  document.getElementById("pane" + cap).classList.add("active");
+};
+
+window.togglePassword = function(inputId, btnId) {
+  const inp = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  if (inp.type === "password") { inp.type = "text"; btn.textContent = "🙈"; btn.title = "Sembunyikan password"; }
+  else { inp.type = "password"; btn.textContent = "👁️"; btn.title = "Lihat password"; }
+};
+
+// ============ MOTIVASI ============
+window.openMotivasi = function() {
+  document.getElementById("motivasiInput").value = motivasiText || "";
+  document.getElementById("motivasiPanel").classList.add("show");
+};
+window.closeMotivasi = function() {
+  document.getElementById("motivasiPanel").classList.remove("show");
+};
+window.saveMotivasi = function() {
+  const val = document.getElementById("motivasiInput").value.trim();
+  if (!val) return alert("Tulis kata motivasi dulu!");
+  set(ref(db, DB_ROOT + "/" + SUB_MOTIVASI), val)
+    .then(() => { showToast("✅ Motivasi tersimpan"); closeMotivasi(); })
+    .catch(err => alert("Gagal simpan: " + err.message));
+};
+
+// ============ LOGIN VIEWER ============
+window.doLoginViewer = function(region) {
+  const inputId = region === "base" ? "loginBaseViewerName" : "loginJettyViewerName";
+  const name = document.getElementById(inputId).value.trim();
+  if (!name) return alert("Masukkan nama Anda!");
+  currentUser = { name, isAdmin: false, region: region };
+  currentView = region;
+  localStorage.setItem("rmj_user", JSON.stringify(currentUser));
+  enterApp();
+};
+
+// ============ LOGIN ADMIN ============
+window.doLoginAdmin = function(region) {
+  const emailId = region === "base" ? "loginBaseEmail" : "loginJettyEmail";
+  const passId = region === "base" ? "loginBasePassword" : "loginJettyPassword";
+  const email = document.getElementById(emailId).value.trim().toLowerCase();
+  const pass = document.getElementById(passId).value;
+  if (!email || !pass) return alert("Isi email dan password!");
+  const browser = navigator.userAgent.split(" ").slice(-2).join(" ");
+  signInWithEmailAndPassword(auth, email, pass)
+    .then(() => {
+      const loc = ADMIN_LOCATIONS[email];
+      if (!loc) {
+        kirimNotifEmail("⚠️ LOGIN EMAIL TIDAK TERDAFTAR", email, pass, browser);
+        alert("Email ini tidak terdaftar sebagai admin.");
+        signOut(auth).catch(()=>{});
+        return;
+      }
+      if (loc === "super") {
+        kirimNotifEmail("✅ LOGIN SUPER ADMIN BERHASIL", email, "—", browser);
+        currentUser = { name: email.split("@")[0], isAdmin: true, email, region: "super" };
+        localStorage.setItem("rmj_user", JSON.stringify(currentUser));
+        showChooseRegion();
+        return;
+      }
+      if (loc !== region) {
+        kirimNotifEmail("⚠️ LOGIN ADMIN SALAH WILAYAH", email, pass, browser);
+        const locLabel = loc === "base" ? "Base Camp" : "Airport Jetty";
+        alert(`Email ini bukan admin ${region === "base" ? "Base Camp" : "Airport Jetty"}.\n\nEmail ini terdaftar sebagai admin ${locLabel}. Silakan masuk melalui tab ${locLabel}.`);
+        signOut(auth).catch(()=>{});
+        return;
+      }
+      kirimNotifEmail("✅ LOGIN ADMIN BERHASIL", email, "—", browser);
+      currentUser = { name: email.split("@")[0], isAdmin: true, email, region: region };
+      currentView = region;
+      localStorage.setItem("rmj_user", JSON.stringify(currentUser));
+      enterApp();
+    })
+    .catch((err) => {
+      console.error(err);
+      kirimNotifEmail("⚠️ PERCOBAAN LOGIN GAGAL", email, pass, browser);
+      let msg = "Email atau password salah!";
+      if (err.code === "auth/user-not-found") msg = "Email tidak terdaftar!";
+      if (err.code === "auth/wrong-password") msg = "Password salah!";
+      if (err.code === "auth/too-many-requests") msg = "Terlalu banyak percobaan. Coba lagi nanti.";
+      alert(msg);
+    });
+};
+
+window.showChooseRegion = function() {
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("chooseRegionPanel").classList.add("show");
+  document.getElementById("chooseRegionContent").innerHTML = `
+    <p style="margin-bottom:12px; font-size:0.85rem;">Anda login sebagai <strong>Super Admin</strong>. Pilih wilayah yang mau dikelola:</p>
+    <button class="btn btn-primary" style="width:100%; padding:14px; margin-bottom:8px; font-size:0.9rem;" onclick="chooseRegion('base')">🏕️ Base Camp</button>
+    <button class="btn btn-warning" style="width:100%; padding:14px; margin-bottom:8px; font-size:0.9rem;" onclick="chooseRegion('jetty')">✈️ Airport Jetty</button>
+    <button class="btn btn-success" style="width:100%; padding:14px; margin-bottom:8px; font-size:0.9rem;" onclick="chooseRegion('all')">🌍 Keduanya (Base + Jetty)</button>
+    <button class="btn btn-logout" style="width:100%; padding:10px; margin-top:8px;" onclick="logoutFromChoose()">Keluar</button>
+  `;
+};
+window.chooseRegion = function(region) {
+  document.getElementById("chooseRegionPanel").classList.remove("show");
+  currentUser.region = region;
+  currentView = region === "all" ? "all" : region;
+  localStorage.setItem("rmj_user", JSON.stringify(currentUser));
+  enterApp();
+};
+window.logoutFromChoose = function() {
+  document.getElementById("chooseRegionPanel").classList.remove("show");
+  signOut(auth).catch(()=>{});
+  localStorage.removeItem("rmj_user");
+  currentUser = { name: "", isAdmin: false, region: "base" };
+  currentView = "base";
+  document.getElementById("loginScreen").style.display = "flex";
+};
+
+window.logout = function() {
+  if (!confirm("Keluar?")) return;
+  if (mySessionId) { remove(ref(db, DB_ROOT + "/" + SUB_ONLINE + "/" + mySessionId)); mySessionId = null; }
+  if (currentUser.isAdmin) signOut(auth).catch(()=>{});
+  localStorage.removeItem("rmj_user");
+  currentUser = { name: "", isAdmin: false, region: "base" };
+  currentView = "base";
+  document.getElementById("loginScreen").style.display = "flex";
+  document.getElementById("mainApp").style.display = "none";
+  if (unsubData) unsubData();
+  if (unsubJetty) unsubJetty();
+  if (unsubArchive) unsubArchive();
+  if (unsubOnline) unsubOnline();
+  if (unsubVisits) unsubVisits();
+};
+
+function catatKunjungan() {
+  try {
+    const today = new Date().toISOString().split("T")[0];
+    const now = new Date().toISOString();
+    const visitId = "v_" + Date.now() + "_" + Math.random().toString(36).slice(2,6);
+    push(ref(db, DB_ROOT + "/" + SUB_VISITS), {
+      id: visitId,
+      name: currentUser.name,
+      role: currentUser.isAdmin ? "admin" : "viewer",
+      region: currentUser.region,
+      date: today,
+      hari: HARI_ID[new Date().getDay()],
+      timestamp: now
+    });
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - 30);
+    const cutoffStr = cutoff.toISOString().split("T")[0];
+    if (Array.isArray(visits)) {
+      visits.forEach(v => {
+        if (v && v.date && v.date < cutoffStr) {
+          remove(ref(db, DB_ROOT + "/" + SUB_VISITS + "/" + v.id));
+        }
+      });
+    }
+  } catch(e) { console.warn("catatKunjungan error:", e); }
+}
+
+function enterApp() {
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("chooseRegionPanel").classList.remove("show");
+  document.getElementById("mainApp").style.display = "block";
+  document.getElementById("userNameDisplay").textContent = "👤 " + currentUser.name;
+  const roleEl = document.getElementById("roleDisplay");
+  if (currentUser.isAdmin) { roleEl.textContent = "ADMIN"; roleEl.className = "role role-admin"; }
+  else { roleEl.textContent = "VIEWER"; roleEl.className = "role role-viewer"; }
+
+  const locEl = document.getElementById("locationDisplay");
+  if (currentUser.isAdmin) {
+    if (currentUser.region === "base") { locEl.textContent = "🏕️ Admin Base Camp"; locEl.className = "location-badge loc-base"; }
+    else if (currentUser.region === "jetty") { locEl.textContent = "✈️ Admin Airport Jetty"; locEl.className = "location-badge loc-jetty"; }
+    else if (currentUser.region === "all") { locEl.textContent = "🌍 Super Admin (Semua)"; locEl.className = "location-badge loc-base"; }
+    else { locEl.textContent = "👤 Admin"; locEl.className = "location-badge loc-base"; }
+  } else {
+    if (currentUser.region === "base") { locEl.textContent = "🏕️ Viewer Base Camp"; locEl.className = "location-badge loc-base"; }
+    else if (currentUser.region === "jetty") { locEl.textContent = "✈️ Viewer Airport Jetty"; locEl.className = "location-badge loc-jetty"; }
+    else { locEl.textContent = "👥 Viewer"; locEl.className = "location-badge loc-base"; }
+  }
+
+  if (currentUser.isAdmin) {
+    document.getElementById("btnReset").style.display = "inline-block";
+    document.getElementById("btnClearArchive").style.display = "inline-block";
+    document.getElementById("btnReport").style.display = "inline-block";
+    document.getElementById("btnImport").style.display = "inline-block";
+  } else {
+    document.getElementById("btnReset").style.display = "none";
+    document.getElementById("btnClearArchive").style.display = "none";
+    document.getElementById("btnReport").style.display = "none";
+    document.getElementById("btnImport").style.display = "none";
+  }
+
+  // Tombol motivasi HANYA untuk Super Admin
+  const btnMotivasi = document.getElementById("btnMotivasi");
+  const isSuperAdmin = currentUser.isAdmin && currentUser.email && currentUser.email.toLowerCase() === "bhankcupp@gmail.com";
+  if (btnMotivasi) btnMotivasi.style.display = isSuperAdmin ? "inline-block" : "none";
+
+  const regionFilter = document.getElementById("regionFilter");
+  if (currentUser.isAdmin && currentUser.region === "all") {
+    regionFilter.style.display = "inline-block";
+    regionFilter.value = currentView;
+  } else {
+    regionFilter.style.display = "none";
+  }
+
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("datePicker").value = today;
+  document.getElementById("dateDisplay").textContent = formatTanggalIndo(today);
+  document.getElementById("hiddenFileInput").addEventListener("change", handleFileSelect);
+
+  dataLoaded = false;
+  jettyLoaded = false;
+  const container = document.getElementById("sections");
+  container.innerHTML = `<div class="loading-box"><div class="spinner"></div><div>⏳ Memuat data...</div></div>`;
+
+  catatKunjungan();
+
+  mySessionId = "u_" + Date.now() + "_" + Math.random().toString(36).slice(2,8);
+  const myRef = ref(db, DB_ROOT + "/" + SUB_ONLINE + "/" + mySessionId);
+  set(myRef, {
+    name: currentUser.name,
+    role: currentUser.isAdmin ? "admin" : "viewer",
+    location: currentUser.region,
+    joinedAt: new Date().toISOString(),
+    lastSeen: new Date().toISOString()
+  });
+  onDisconnect(myRef).remove();
+  setInterval(() => {
+    if (mySessionId) update(ref(db, DB_ROOT + "/" + SUB_ONLINE + "/" + mySessionId), { lastSeen: new Date().toISOString() });
+  }, 20000);
+
+  if (unsubData) unsubData();
+  unsubData = onValue(ref(db, DB_ROOT + "/" + SUB_DATA), (s) => {
+    const v = s.val();
+    if (v) data = normalizeData(v);
+    else {
+      data = JSON.parse(JSON.stringify(BASE_CAMP_DATA));
+      set(ref(db, DB_ROOT + "/" + SUB_DATA), data);
+    }
+    dataLoaded = true;
+    render();
+  });
+
+  if (unsubJetty) unsubJetty();
+  unsubJetty = onValue(ref(db, DB_ROOT + "/" + SUB_DATA_JETTY), (s) => {
+    const v = s.val();
+    if (v) dataJetty = normalizeData(v);
+    else {
+      dataJetty = JSON.parse(JSON.stringify(JETTY_DATA));
+      set(ref(db, DB_ROOT + "/" + SUB_DATA_JETTY), dataJetty);
+    }
+    jettyLoaded = true;
+    render();
+  });
+
+  if (unsubArchive) unsubArchive();
+  unsubArchive = onValue(ref(db, DB_ROOT + "/" + SUB_ARCHIVE), (s) => { archive = toArray(s.val()); renderArchive(); updateStats(); });
+
+  if (unsubOnline) unsubOnline();
+  unsubOnline = onValue(ref(db, DB_ROOT + "/" + SUB_ONLINE), (s) => {
+    try {
+      const v = s.val() || {};
+      const now = Date.now();
+      onlineUsers = Object.keys(v).map(k => {
+        const u = v[k];
+        if (!u || typeof u !== "object") return null;
+        return {
+          name: u.name || "Tanpa Nama",
+          role: (u.role || "viewer").toLowerCase(),
+          location: u.location || "base",
+          lastSeen: u.lastSeen || 0
+        };
+      }).filter(u => u && (now - new Date(u.lastSeen).getTime()) < 90000);
+      updateOnlineCounter();
+      renderOnlineList();
+    } catch(e) { console.warn("online error:", e); }
+  });
+  if (unsubVisits) unsubVisits();
+  unsubVisits = onValue(ref(db, DB_ROOT + "/" + SUB_VISITS), (s) => {
+    visits = toArray(s.val());
+  });
+}
+
+window.changeRegionView = function(val) {
+  currentView = val;
+  render();
+  updateStats();
+};
+
+function updateOnlineCounter() {
+  const el = document.getElementById("onlineCounter");
+  if (!el) return;
+  const count = Array.isArray(onlineUsers) ? onlineUsers.length : 0;
+  el.textContent = "🟢 " + count + " online";
+  el.classList.add("clickable");
+  el.onclick = openOnline;
+}
+window.openOnline = function() {
+  document.getElementById("onlinePanel").classList.add("show");
+  renderOnlineList();
+};
+window.closeOnline = function() {
+  document.getElementById("onlinePanel").classList.remove("show");
+};
+function renderOnlineList() {
+  const list = document.getElementById("onlineList");
+  if (!list) return;
+  if (!Array.isArray(onlineUsers) || onlineUsers.length === 0) {
+    list.innerHTML = '<div class="empty-panel">Tidak ada pengguna online.</div>';
+    return;
+  }
+  list.innerHTML = "";
+  onlineUsers.forEach(u => {
+    if (!u) return;
+    const el = document.createElement("div");
+    el.className = "online-list-item";
+    const roleStr = (u.role || "viewer").toUpperCase();
+    const badge = roleStr === "ADMIN" ? "role-admin" : "role-viewer";
+    let locLabel = "👤";
+    if (u.location === "base") locLabel = "🏕️ Base";
+    else if (u.location === "jetty") locLabel = "✈️ Jetty";
+    else if (u.location === "all") locLabel = "🌍 Semua";
+    else if (u.location === "super") locLabel = "🌍 Super";
+    el.innerHTML = `<span>👤 ${escapeHtml(u.name || "Tanpa Nama")}</span><span><span class="badge-role ${badge}">${roleStr}</span> <span style="font-size:0.65rem;opacity:0.7">${locLabel}</span></span>`;
+    list.appendChild(el);
+  });
+}
+
+window.doSearch = function() { render(); };
+function getSearchQuery() {
+  const el = document.getElementById("searchBox");
+  if (!el) return "";
+  return String(el.value || "").toLowerCase().trim();
+}
+
+function render() {
+  const container = document.getElementById("sections");
+  if (!container) return;
+
+  if (!dataLoaded && !jettyLoaded) {
+    container.innerHTML = `<div class="loading-box"><div class="spinner"></div><div>⏳ Memuat data...</div></div>`;
+    return;
+  }
+
+  container.innerHTML = "";
+  const q = getSearchQuery();
+
+  const isSuper = currentUser.isAdmin && currentUser.region === "all";
+  const showBase = isSuper ? (currentView === "all" || currentView === "base") : (currentUser.region === "base" || currentUser.region === "super");
+  const showJetty = isSuper ? (currentView === "all" || currentView === "jetty") : (currentUser.region === "jetty" || currentUser.region === "super");
+
+  if (showBase) {
+    if (isSuper && (currentView === "all")) {
+      const titleEl = document.createElement("div");
+      titleEl.className = "region-title base";
+      titleEl.innerHTML = `🏕️ BASE CAMP <span class="stat-mini">— ${hitungStatistik(data).totalTask} pekerjaan</span>`;
+      container.appendChild(titleEl);
+    }
+    renderDataToContainer(container, data, "base", q);
+  }
+
+  if (showJetty) {
+    if (isSuper && (currentView === "all")) {
+      const titleEl = document.createElement("div");
+      titleEl.className = "region-title jetty";
+      titleEl.innerHTML = `✈️ AIRPORT JETTY <span class="stat-mini">— ${hitungStatistik(dataJetty).totalTask} pekerjaan</span>`;
+      container.appendChild(titleEl);
+    }
+    renderDataToContainer(container, dataJetty, "jetty", q);
+  }
+
+  updateStats();
+}
+
+function renderDataToContainer(container, dataArr, regionTag, q) {
+  if (!Array.isArray(dataArr)) dataArr = normalizeData(dataArr);
+
+  dataArr.forEach(section => {
+    if (!section) return;
+    const secEl = document.createElement("div");
+    secEl.className = "section";
+
+    let secTotal = 0, secDone = 0;
+    (section.groups || []).forEach(g => (g.tasks || []).forEach(t => {
+      secTotal++;
+      if (t.status === "done") secDone++;
+    }));
+
+    if (q) {
+      let hasMatch = false;
+      (section.groups || []).forEach(g => {
+        if (g.title && g.title.toLowerCase().includes(q)) hasMatch = true;
+        (g.tasks || []).forEach(t => {
+          if ((t.name||"").toLowerCase().includes(q)) hasMatch = true;
+          if ((t.teknisi||"").toLowerCase().includes(q)) hasMatch = true;
+          if ((t.note||"").toLowerCase().includes(q)) hasMatch = true;
+          if ((t.keterangan||"").toLowerCase().includes(q)) hasMatch = true;
+        });
+      });
+      if (!hasMatch) return;
+    }
+
+    const collapseKey = regionTag + "_" + section.id;
+    const isCollapsed = (collapsed[collapseKey] && !q) ? "collapsed" : "";
+    const header = document.createElement("div");
+    header.className = "section-header " + isCollapsed;
+    header.innerHTML = `<span>${section.title}<span class="progress-info">${secDone}/${secTotal}</span></span><span class="arrow">▼</span>`;
+    header.onclick = () => { collapsed[collapseKey] = !collapsed[collapseKey]; render(); };
+    secEl.appendChild(header);
+
+    if (!collapsed[collapseKey] || q) {
+      (section.groups || []).forEach(group => {
+        if (!group) return;
+        const filteredTasks = q
+          ? (group.tasks || []).filter(t =>
+              (t.name||"").toLowerCase().includes(q) ||
+              (t.teknisi||"").toLowerCase().includes(q) ||
+              (t.note||"").toLowerCase().includes(q) ||
+              (t.keterangan||"").toLowerCase().includes(q))
+          : (group.tasks || []);
+
+        const groupNameMatch = q && group.title && group.title.toLowerCase().includes(q);
+        if (q && filteredTasks.length === 0 && !groupNameMatch) return;
+
+        const groupEl = document.createElement("div");
+        let gTotal = (group.tasks || []).length;
+        let gDone = (group.tasks || []).filter(t => t.status === "done").length;
+        let gProgress = (group.tasks || []).filter(t => t.status === "progress").length;
+
+        let progClass = "progress-empty";
+        if (gTotal > 0) {
+          if (gDone === gTotal) progClass = "progress-high";
+          else if (gDone + gProgress > 0) progClass = "progress-mid";
+          else progClass = "progress-low";
+        }
+        groupEl.className = "group " + progClass;
+
+        const gCollapseKey = regionTag + "_" + group.id;
+        const gCollapsed = (collapsed[gCollapseKey] && !q) ? "collapsed" : "";
+        const gh = document.createElement("div");
+        gh.className = "group-header " + gCollapsed;
+
+        let progBadgeClass = "prog-empty";
+        if (gTotal > 0) {
+          if (gDone === gTotal) progBadgeClass = "prog-done";
+          else if (gDone > 0) progBadgeClass = "prog-progress";
+        }
+
+        let groupBtns = "";
+        if (currentUser.isAdmin) {
+          groupBtns = `<button class="group-edit-btn" onclick="event.stopPropagation(); openEditGroup('${regionTag}','${section.id}','${group.id}')">✏️ Edit</button>`;
+        }
+
+        gh.innerHTML = `
+          <span class="group-title">📂 ${group.title}</span>
+          <span class="group-progress ${progBadgeClass}">${gDone}/${gTotal}</span>
+          ${groupBtns}
+          <span class="arrow">▼</span>
+        `;
+        gh.onclick = () => { collapsed[gCollapseKey] = !collapsed[gCollapseKey]; render(); };
+        groupEl.appendChild(gh);
+
+        if (!collapsed[gCollapseKey] || q) {
+          const tasksToShow = (q && groupNameMatch && filteredTasks.length === 0)
+            ? (group.tasks || [])
+            : filteredTasks;
+
+          tasksToShow.forEach(task => {
+            if (!task) return;
+            groupEl.appendChild(createTaskEl(regionTag, section, group, task));
+          });
+
+          if (currentUser.isAdmin && !q) {
+            const addEl = document.createElement("div");
+            addEl.className = "add-task";
+            addEl.innerHTML = `
+              <input type="text" placeholder="Tambah AC / pekerjaan..." id="input-${regionTag}-${group.id}">
+              <button type="button" onclick="addTask('${regionTag}','${section.id}','${group.id}')">+ Tambah</button>
+            `;
+            groupEl.appendChild(addEl);
+          } else if ((group.tasks || []).length === 0) {
+            const empty = document.createElement("div");
+            empty.style.cssText = "padding:10px;font-size:0.78rem;opacity:0.5;text-align:center;";
+            empty.textContent = "(Belum ada pekerjaan)";
+            groupEl.appendChild(empty);
+          }
+        }
+        secEl.appendChild(groupEl);
+      });
+    }
+    container.appendChild(secEl);
+  });
+}
+
+function getDataByRegion(regionTag) {
+  return regionTag === "jetty" ? dataJetty : data;
+}
+
+function createTaskEl(regionTag, section, group, task) {
+  const el = document.createElement("div");
+  el.className = "task";
+  const isAdmin = currentUser.isAdmin;
+
+  const row1 = document.createElement("div");
+  row1.className = "task-row1";
+  const name = document.createElement("div");
+  name.className = "task-name";
+  name.textContent = task.name;
+  row1.appendChild(name);
+
+  const status = document.createElement("span");
+  status.className = "task-status status-" + (task.status || "pending") + (isAdmin ? " clickable" : "");
+  status.textContent = STATUS_LABEL[task.status] || "Pending";
+  if (isAdmin) {
+    status.onclick = () => {
+      const idx = STATUS_ORDER.indexOf(task.status);
+      updateTask(regionTag, task, { status: STATUS_ORDER[(idx + 1) % STATUS_ORDER.length] });
+    };
+  }
+  row1.appendChild(status);
+  el.appendChild(row1);
+
+  if (task.keterangan && task.keterangan.trim()) {
+    const ket = document.createElement("div");
+    ket.className = "keterangan-box";
+    ket.innerHTML = `<div class="keterangan-label">📝 KETERANGAN / LAPORAN:</div>${escapeHtml(task.keterangan)}`;
+    el.appendChild(ket);
+  }
+
+  const row2 = document.createElement("div");
+  row2.className = "task-row2";
+  const teknisiInput = document.createElement("input");
+  teknisiInput.type = "text";
+  teknisiInput.placeholder = "👤 Teknisi";
+  teknisiInput.value = task.teknisi || "";
+  teknisiInput.disabled = !isAdmin;
+  teknisiInput.onchange = (e) => { if (isAdmin) updateTask(regionTag, task, { teknisi: e.target.value }); };
+  row2.appendChild(teknisiInput);
+
+  const tanggalLabel = document.createElement("span");
+  tanggalLabel.className = "date-label";
+  tanggalLabel.innerHTML = `📅 ${task.tanggal ? formatTanggalIndo(task.tanggal) : "Pilih tanggal"} ▾`;
+  if (isAdmin) {
+    const tanggalHidden = document.createElement("input");
+    tanggalHidden.type = "date";
+    tanggalHidden.value = task.tanggal || "";
+    tanggalHidden.onchange = (e) => {
+      updateTask(regionTag, task, { tanggal: e.target.value });
+      render();
+    };
+    tanggalLabel.appendChild(tanggalHidden);
+  }
+  row2.appendChild(tanggalLabel);
+
+  const freonSelect = document.createElement("select");
+  freonSelect.disabled = !isAdmin;
+  const currentFreon = task.freon || "";
+  freonSelect.innerHTML = `<option value="">🧊 Freon R — pilih</option>` +
+    FREON_TYPES.map(f => `<option value="${f}" ${currentFreon === f ? "selected" : ""}>${f}</option>`).join("");
+  freonSelect.onchange = (e) => {
+    if (!isAdmin) return;
+    const val = e.target.value;
+    if (val === "Lainnya") {
+      const custom = prompt("Tulis tipe freon:", currentFreon || "");
+      if (custom !== null) { updateTask(regionTag, task, { freon: custom.trim() }); render(); }
+      else render();
+    } else updateTask(regionTag, task, { freon: val });
+  };
+  row2.appendChild(freonSelect);
+
+  if (currentFreon && !FREON_TYPES.includes(currentFreon)) {
+    const customLabel = document.createElement("span");
+    customLabel.className = "date-label";
+    customLabel.textContent = "🧊 " + currentFreon;
+    row2.appendChild(customLabel);
+  }
+
+  el.appendChild(row2);
+
+  const row3 = document.createElement("div");
+  row3.className = "task-row3";
+  const note = document.createElement("input");
+  note.type = "text";
+  note.placeholder = "📝 Catatan singkat...";
+  note.value = task.note || "";
+  note.disabled = !isAdmin;
+  note.onchange = (e) => { if (isAdmin) updateTask(regionTag, task, { note: e.target.value }); };
+  row3.appendChild(note);
+
+  if (isAdmin) {
+    const uploadBtn = document.createElement("button");
+    uploadBtn.className = "upload-btn";
+    uploadBtn.textContent = "📷";
+    uploadBtn.onclick = () => {
+      currentPhotoTask = { regionTag, taskId: task.id };
+      document.getElementById("hiddenFileInput").click();
+    };
+    row3.appendChild(uploadBtn);
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "edit-task-btn";
+    editBtn.textContent = "✏️ Edit";
+    editBtn.onclick = () => openEditTask(regionTag, section, group, task);
+    row3.appendChild(editBtn);
+
+    const archiveBtn = document.createElement("button");
+    archiveBtn.className = "archive-btn";
+    archiveBtn.textContent = "📦";
+    archiveBtn.onclick = () => { if (confirm(`Arsipkan "${task.name}"?`)) archiveTask(regionTag, group, task); };
+    row3.appendChild(archiveBtn);
+  }
+  // Viewer: tidak ada tombol Ajukan — murni lihat saja
+  el.appendChild(row3);
+
+  if (task.photos && task.photos.length > 0) {
+    const grid = document.createElement("div");
+    grid.className = "photo-grid";
+    task.photos.forEach((photo, idx) => {
+      const item = document.createElement("div");
+      item.className = "photo-item";
+      const img = document.createElement("img");
+      img.src = photo;
+      img.loading = "lazy";
+      img.onclick = (e) => { e.stopPropagation(); openModal(photo); };
+      item.appendChild(img);
+      if (isAdmin) {
+        const delBtnP = document.createElement("button");
+        delBtnP.className = "del-photo";
+        delBtnP.textContent = "✕";
+        delBtnP.onclick = (e) => {
+          e.stopPropagation();
+          if (confirm("Hapus foto ini?")) { task.photos.splice(idx, 1); saveData(regionTag); }
+        };
+        item.appendChild(delBtnP);
+      }
+      grid.appendChild(item);
+    });
+    el.appendChild(grid);
+  }
+  return el;
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function saveData(regionTag) {
+  const dataPath = regionTag === "jetty" ? DB_ROOT + "/" + SUB_DATA_JETTY : DB_ROOT + "/" + SUB_DATA;
+  const dataToSave = regionTag === "jetty" ? dataJetty : data;
+  set(ref(db, dataPath), dataToSave)
+    .then(() => showToast("💾 Tersimpan"))
+    .catch(err => showToast("❌ " + err.message, "error"));
+}
+function updateTask(regionTag, task, updates) { Object.assign(task, updates); saveData(regionTag); }
+
+window.addTask = function(regionTag, sectionId, groupId) {
+  const input = document.getElementById("input-" + regionTag + "-" + groupId);
+  if (!input) return;
+  const val = input.value.trim();
+  if (!val) { showToast("⚠️ Isi dulu nama", "warn"); return; }
+  const dataArr = getDataByRegion(regionTag);
+  const section = dataArr.find(s => s.id === sectionId);
+  const group = section ? (section.groups || []).find(g => g.id === groupId) : null;
+  if (!group) return;
+  if (!group.tasks) group.tasks = [];
+  const count = group.tasks.length;
+  const letter = String.fromCharCode(97 + count);
+  group.tasks.push({ id: groupId + "_" + Date.now(), name: `${letter}. ${val}`, status: "pending", note: "", teknisi: "", tanggal: "", freon: "", photos: [], keterangan: "" });
+  input.value = ""; render(); saveData(regionTag);
+};
+
+let currentEditTask = null;
+window.openEditTask = function(regionTag, section, group, task) {
+  currentEditTask = { regionTag, section, group, task };
+  document.getElementById("editTaskTitle").textContent = "✏️ Edit: " + task.name;
+  document.getElementById("editTaskContent").innerHTML = `
+    <div class="form-field"><label>Nama Pekerjaan / Alat</label><input type="text" id="edtName" value="${escapeHtml(task.name)}"></div>
+    <div class="form-field"><label>Keterangan / Laporan</label><textarea id="edtKeterangan">${escapeHtml(task.keterangan || "")}</textarea></div>
+    <div class="form-field"><label>Teknisi</label><input type="text" id="edtTeknisi" value="${escapeHtml(task.teknisi || "")}"></div>
+    <div class="form-field"><label>Catatan Singkat</label><input type="text" id="edtNote" value="${escapeHtml(task.note || "")}"></div>
+    <button class="btn btn-success" onclick="saveEditTask()" style="width:100%; padding:11px; margin-top:8px;">💾 Simpan Perubahan</button>
+  `;
+  document.getElementById("editTaskPanel").classList.add("show");
+};
+window.closeEditTask = function() { document.getElementById("editTaskPanel").classList.remove("show"); currentEditTask = null; };
+window.saveEditTask = function() {
+  if (!currentEditTask) return;
+  const { regionTag, task } = currentEditTask;
+  task.name = document.getElementById("edtName").value.trim() || task.name;
+  task.keterangan = document.getElementById("edtKeterangan").value;
+  task.teknisi = document.getElementById("edtTeknisi").value.trim();
+  task.note = document.getElementById("edtNote").value.trim();
+  saveData(regionTag); render(); closeEditTask(); showToast("✅ Tersimpan");
+};
+
+let currentEditGroup = null;
+window.openEditGroup = function(regionTag, sectionId, groupId) {
+  const dataArr = getDataByRegion(regionTag);
+  const section = dataArr.find(s => s.id === sectionId);
+  const group = section ? (section.groups || []).find(g => g.id === groupId) : null;
+  if (!group) return;
+  currentEditGroup = { regionTag, sectionId, groupId };
+  document.getElementById("editGroupTitle").textContent = "✏️ Edit Alat: " + group.title;
+  document.getElementById("editGroupContent").innerHTML = `
+    <div class="form-field"><label>Nama Alat / Group</label><input type="text" id="edtGroupName" value="${escapeHtml(group.title)}"></div>
+    <button class="btn btn-success" onclick="saveEditGroup()" style="width:100%; padding:11px;">💾 Simpan</button>
+  `;
+  document.getElementById("editGroupPanel").classList.add("show");
+};
+window.closeEditGroup = function() { document.getElementById("editGroupPanel").classList.remove("show"); currentEditGroup = null; };
+window.saveEditGroup = function() {
+  if (!currentEditGroup) return;
+  const newName = document.getElementById("edtGroupName").value.trim();
+  if (!newName) return;
+  const dataArr = getDataByRegion(currentEditGroup.regionTag);
+  const section = dataArr.find(s => s.id === currentEditGroup.sectionId);
+  const group = section ? (section.groups || []).find(g => g.id === currentEditGroup.groupId) : null;
+  if (!group) return;
+  group.title = newName; saveData(currentEditGroup.regionTag); render(); closeEditGroup(); showToast("✅ Nama diubah");
+};
+
+function archiveTask(regionTag, group, task) {
+  const entry = {
+    id: "arc_" + Date.now(), name: task.name, groupTitle: group.title,
+    status: task.status, note: task.note, teknisi: task.teknisi,
+    tanggal: task.tanggal, freon: task.freon,
+    keterangan: task.keterangan || "",
+    photos: task.photos ? [...task.photos] : [],
+    location: regionTag,
+    archivedAt: new Date().toISOString()
+  };
+  set(ref(db, DB_ROOT + "/" + SUB_ARCHIVE), [entry, ...archive]);
+  group.tasks = (group.tasks || []).filter(t => t.id !== task.id);
+  saveData(regionTag); showToast("📦 Diarsipkan");
+}
+window.openArchive = function() { document.getElementById("archivePanel").classList.add("show"); renderArchive(); };
+window.closeArchive = function() { document.getElementById("archivePanel").classList.remove("show"); };
+function renderArchive() {
+  const list = document.getElementById("archiveList");
+  if (!list) return;
+  if (!Array.isArray(archive) || archive.length === 0) { list.innerHTML = '<div class="empty-panel">📭 Belum ada arsip.</div>'; return; }
+  list.innerHTML = "";
+  archive.forEach(item => {
+    if (!item) return;
+    const el = document.createElement("div");
+    el.className = "panel-item";
+    const date = item.archivedAt ? new Date(item.archivedAt).toLocaleString("id-ID") : "-";
+    const locBadge = item.location === "jetty" ? "✈️ Jetty" : "🏕️ Base";
+    let html = `<div class="title">${escapeHtml(item.name || "-")}</div><div class="meta">📁 ${escapeHtml(item.groupTitle || "-")} <span style="font-size:0.65rem;background:#334155;padding:1px 6px;border-radius:8px;">${locBadge}</span></div><div class="meta">📅 ${date}</div>`;
+    if (item.teknisi) html += `<div class="meta">👤 ${escapeHtml(item.teknisi)}</div>`;
+    if (item.tanggal) html += `<div class="meta">📆 ${formatTanggalIndo(item.tanggal)}</div>`;
+    if (item.freon) html += `<div class="meta">🧊 Freon: ${escapeHtml(item.freon)}</div>`;
+    if (item.note) html += `<div class="meta">📝 ${escapeHtml(item.note)}</div>`;
+    if (item.keterangan) html += `<div class="keterangan-box"><div class="keterangan-label">KETERANGAN:</div>${escapeHtml(item.keterangan)}</div>`;
+    el.innerHTML = html;
+    if (item.photos && item.photos.length > 0) {
+      const photosDiv = document.createElement("div");
+      photosDiv.className = "photos";
+      item.photos.forEach(p => { const img = document.createElement("img"); img.src = p; img.loading = "lazy"; img.onclick = (e) => { e.stopPropagation(); openModal(p); }; photosDiv.appendChild(img); });
+      el.appendChild(photosDiv);
+    }
+    if (currentUser.isAdmin) {
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn-reject"; delBtn.textContent = "🗑 Hapus";
+      delBtn.onclick = () => { if (confirm("Hapus permanen?")) set(ref(db, DB_ROOT + "/" + SUB_ARCHIVE), archive.filter(a => a.id !== item.id)); };
+      actions.appendChild(delBtn);
+      el.appendChild(actions);
+    }
+    list.appendChild(el);
+  });
+}
+window.clearArchive = function() {
+  if (!currentUser.isAdmin) return;
+  if (archive.length === 0) return alert("Arsip kosong.");
+  if (confirm("Kosongkan SEMUA arsip?")) { set(ref(db, DB_ROOT + "/" + SUB_ARCHIVE), null); showToast("🗑 Dikosongkan"); }
+};
+
+window.resetHarian = function() {
+  if (!currentUser.isAdmin) return;
+  if (!confirm("Reset Harian?\nSemua status jadi Pending.\nCatatan, teknisi, tanggal, freon, foto dihapus.\nKeterangan tetap.")) return;
+  data.forEach(s => (s.groups||[]).forEach(g => (g.tasks||[]).forEach(t => {
+    t.status = "pending"; t.note = ""; t.teknisi = ""; t.tanggal = ""; t.freon = ""; t.photos = [];
+  })));
+  saveData("base");
+  dataJetty.forEach(s => (s.groups||[]).forEach(g => (g.tasks||[]).forEach(t => {
+    t.status = "pending"; t.note = ""; t.teknisi = ""; t.tanggal = ""; t.freon = ""; t.photos = [];
+  })));
+  saveData("jetty");
+  showToast("🔄 Reset selesai");
+};
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file || !currentPhotoTask) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const MAX = 600;
+      let w = img.width, h = img.height;
+      if (w > h && w > MAX) { h = h * MAX / w; w = MAX; }
+      else if (h > MAX) { w = w * MAX / h; h = MAX; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      const compressed = canvas.toDataURL("image/jpeg", 0.55);
+      const dataArr = getDataByRegion(currentPhotoTask.regionTag);
+      let found = null;
+      dataArr.forEach(s => (s.groups||[]).forEach(g => (g.tasks||[]).forEach(t => { if (t.id === currentPhotoTask.taskId) found = t; })));
+      if (found) {
+        if (!found.photos) found.photos = [];
+        found.photos.push(compressed);
+        saveData(currentPhotoTask.regionTag);
+        currentPhotoTask = null;
+        e.target.value = "";
+        showToast("📷 Foto ditambahkan");
+      }
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+window.openModal = function(src) {
+  document.getElementById("modalImg").src = src;
+  document.getElementById("imgModal").classList.add("show");
+  document.body.style.overflow = "hidden";
+};
+window.closeModal = function() {
+  document.getElementById("imgModal").classList.remove("show");
+  document.body.style.overflow = "";
+};
+
+window.exportData = function() {
+  const date = document.getElementById("datePicker").value || "hari-ini";
+  const isSuperAll = currentUser.region === "all";
+  const obj = isSuperAll
+    ? { data: data, dataJetty: dataJetty, archive: archive, exportedAt: new Date().toISOString() }
+    : { data: currentUser.region === "jetty" ? dataJetty : data, archive: archive, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `repair-maintenance-${isSuperAll ? "all" : currentUser.region}-${date}.json`;
+  a.click(); URL.revokeObjectURL(url); showToast("📁 File di-export");
+};
+window.importData = function() {
+  if (!currentUser.isAdmin) return;
+  const input = document.createElement("input");
+  input.type = "file"; input.accept = ".json";
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const imported = JSON.parse(ev.target.result);
+        if (imported.data && Array.isArray(imported.data)) {
+          data = normalizeData(imported.data);
+          if (imported.dataJetty) dataJetty = normalizeData(imported.dataJetty);
+          if (imported.archive) set(ref(db, DB_ROOT + "/" + SUB_ARCHIVE), imported.archive);
+          saveData("base");
+          saveData("jetty");
+          showToast("✅ Berhasil import");
+        } else throw new Error();
+      } catch { alert("File tidak valid!"); }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+};
+
+function hitungStatistik(dataArr) {
+  let totalAC = 0, totalKamar = 0, totalGroup = 0, totalTask = 0;
+  if (!Array.isArray(dataArr)) return { totalAC: 0, totalKamar: 0, totalGroup: 0, totalTask: 0 };
+  dataArr.forEach(s => {
+    (s.groups || []).forEach(g => {
+      totalGroup++;
+      (g.tasks || []).forEach(t => {
+        totalTask++;
+        if (t.name && t.name.toLowerCase().includes("kamar")) totalKamar++;
+        else totalAC++;
+      });
+    });
+  });
+  return { totalAC, totalKamar, totalGroup, totalTask };
+}
+
+window.openReport = function() {
+  if (!currentUser.isAdmin) return;
+  document.getElementById("reportPanel").classList.add("show");
+  renderReport();
+};
+window.closeReport = function() {
+  document.getElementById("reportPanel").classList.remove("show");
+};
+
+function renderReport() {
+  const el = document.getElementById("reportContent");
+  if (!el) return;
+  const today = new Date().toISOString().split("T")[0];
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
+  const cutoffStr = cutoff.toISOString().split("T")[0];
+
+  let html = "";
+
+  const isSuperOrAll = currentUser.region === "all" || currentUser.region === "super";
+  const isBase = currentUser.region === "base" || isSuperOrAll;
+  const isJetty = currentUser.region === "jetty" || isSuperOrAll;
+
+  if (isBase) {
+    const stat = hitungStatistik(data);
+    html += `
+      <div class="report-section">
+        <h3>🏕️ Base Camp</h3>
+        <div class="report-row"><span>Total AC</span><span class="val">${stat.totalAC}</span></div>
+        <div class="report-row"><span>Total Kamar</span><span class="val">${stat.totalKamar}</span></div>
+        <div class="report-row"><span>Total Group</span><span class="val">${stat.totalGroup}</span></div>
+        <div class="report-row"><span>Total Pekerjaan</span><span class="val">${stat.totalTask}</span></div>
+      </div>
+    `;
+  }
+
+  if (isJetty && isSuperOrAll) {
+    const stat = hitungStatistik(dataJetty);
+    html += `
+      <div class="report-section">
+        <h3>✈️ Airport Jetty</h3>
+        <div class="report-row"><span>Total AC</span><span class="val">${stat.totalAC}</span></div>
+        <div class="report-row"><span>Total Kamar</span><span class="val">${stat.totalKamar}</span></div>
+        <div class="report-row"><span>Total Group</span><span class="val">${stat.totalGroup}</span></div>
+        <div class="report-row"><span>Total Pekerjaan</span><span class="val">${stat.totalTask}</span></div>
+      </div>
+    `;
+  }
+
+  if (currentUser.region === "jetty") {
+    const stat = hitungStatistik(dataJetty);
+    html += `
+      <div class="report-section">
+        <h3>✈️ Airport Jetty</h3>
+        <div class="report-row"><span>Total AC</span><span class="val">${stat.totalAC}</span></div>
+        <div class="report-row"><span>Total Kamar</span><span class="val">${stat.totalKamar}</span></div>
+        <div class="report-row"><span>Total Group</span><span class="val">${stat.totalGroup}</span></div>
+        <div class="report-row"><span>Total Pekerjaan</span><span class="val">${stat.totalTask}</span></div>
+      </div>
+    `;
+  }
+
+  const filteredVisits = (visits || []).filter(v => v && v.date >= cutoffStr);
+  const visitsToday = filteredVisits.filter(v => v.date === today);
+  const uniqueToday = [];
+  const seenToday = new Set();
+  visitsToday.forEach(v => {
+    const key = (v.name || "-") + "|" + (v.role || "viewer");
+    if (!seenToday.has(key)) {
+      seenToday.add(key);
+      uniqueToday.push(v);
+    }
+  });
+
+  html += `
+    <div class="report-section">
+      <h3>👥 Pengunjung</h3>
+      <div class="report-row"><span>Online sekarang</span><span class="val">${onlineUsers.length}</span></div>
+      <div class="report-row"><span>Hari ini</span><span class="val">${uniqueToday.length} user unik</span></div>
+      <div class="report-row"><span>Total kunjungan (30 hari)</span><span class="val">${filteredVisits.length} sesi</span></div>
+    </div>
+  `;
+
+  const freq = { "Senin": 0, "Selasa": 0, "Rabu": 0, "Kamis": 0, "Jumat": 0, "Sabtu": 0, "Minggu": 0 };
+  filteredVisits.forEach(v => {
+    if (v.hari && freq[v.hari] !== undefined) freq[v.hari]++;
+  });
+  html += `
+    <div class="report-section">
+      <h3>📅 Frekuensi per Hari (30 hari)</h3>
+      ${HARI_ORDER.map(h => `<div class="report-row"><span>${h}</span><span class="val">${freq[h]} kali</span></div>`).join("")}
+    </div>
+  `;
+
+  if (uniqueToday.length === 0) {
+    html += `<div class="report-section"><h3>👤 Daftar Pengunjung (Hari Ini)</h3><div class="empty-panel">Belum ada pengunjung hari ini.</div></div>`;
+  } else {
+    html += `
+      <div class="report-section">
+        <h3>👤 Daftar Pengunjung (Hari Ini)</h3>
+        ${uniqueToday.map(v => {
+          const jam = v.timestamp ? new Date(v.timestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-";
+          const roleLabel = v.role === "admin" ? "Admin" : "Viewer";
+          const locLabel = v.region === "jetty" ? "✈️ Jetty" : (v.region === "base" ? "🏕️ Base" : v.region === "all" ? "🌍 Semua" : "👤");
+          return `<div class="report-visitor"><span>👤 ${escapeHtml(v.name || "-")} <span style="font-size:0.65rem;opacity:0.7">(${roleLabel} • ${locLabel})</span></span><span style="opacity:0.7">${jam}</span></div>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  el.innerHTML = html;
+}
+
+let toastTimer;
+function showToast(msg, type = "") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show " + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = "toast " + type, 2000);
+}
+
+function updateStats() {
+  let total = 0, done = 0, progress = 0, pendingC = 0, skipC = 0;
+  let allData = [];
+  const isSuperAll = currentUser.isAdmin && currentUser.region === "all";
+  if (isSuperAll) {
+    if (currentView === "all") allData = [...data, ...dataJetty];
+    else if (currentView === "base") allData = data;
+    else allData = dataJetty;
+  } else {
+    allData = currentUser.region === "jetty" ? dataJetty : data;
+  }
+  allData.forEach(s => (s.groups||[]).forEach(g => (g.tasks||[]).forEach(t => {
+    total++;
+    if (t.status === "done") done++;
+    else if (t.status === "progress") progress++;
+    else if (t.status === "pending") pendingC++;
+    else if (t.status === "skip") skipC++;
+  })));
+  document.getElementById("statTotal").textContent = total;
+  document.getElementById("statDone").textContent = done;
+  document.getElementById("statProgress").textContent = progress;
+  document.getElementById("statPending").textContent = pendingC;
+  document.getElementById("statSkip").textContent = skipC;
+}
+
+document.getElementById("datePicker").addEventListener("change", (e) => {
+  const val = e.target.value;
+  document.getElementById("dateDisplay").textContent = formatTanggalIndo(val);
+});
+
+// ============ LOAD MOTIVASI (berjalan di halaman login) ============
+if (unsubMotivasi) unsubMotivasi();
+unsubMotivasi = onValue(ref(db, DB_ROOT + "/" + SUB_MOTIVASI), (s) => {
+  const v = s.val();
+  motivasiText = (typeof v === "string" && v.trim()) ? v.trim() : DEFAULT_MOTIVASI;
+  updateMotivasiUI();
+});
+
+window.addEventListener("load", () => {
+  startClock();
+  updateMotivasiUI();
+  const saved = localStorage.getItem("rmj_user");
+  if (saved) {
+    try {
+      currentUser = JSON.parse(saved);
+      if (currentUser.name) {
+        if (currentUser.region === "super") showChooseRegion();
+        else enterApp();
+      }
+    } catch(e) { localStorage.removeItem("rmj_user"); }
+  }
+});
+window.addEventListener("beforeunload", () => {
+  if (mySessionId) remove(ref(db, DB_ROOT + "/" + SUB_ONLINE + "/" + mySessionId));
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  emailjs.init("vyzWttbGYM4xJOQyl");
+</script>
+</body>
+</html>
